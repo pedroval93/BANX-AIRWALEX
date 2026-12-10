@@ -5,7 +5,8 @@ export type CardFaceData = {
   nickname: string;
   brand?: string;
   number: string; // ya formateado: "•••• •••• •••• 4242" o "4242 4242 4242 4242"
-  // El nombre impreso en la tarjeta (el de la empresa emisora) no se muestra al cliente.
+  // El nombre que pone el admin. El de la empresa emisora nunca se muestra al cliente.
+  holderName?: string | null;
   expiry: string; // "09/29" o "••/••"
   cvv: string; // "123" o "•••"
   revealed: boolean;
@@ -79,12 +80,15 @@ export function CardFront({ data }: { data: CardFaceData }) {
           >
             {data.number}
           </p>
+          <p className="mt-[2.8cqw] flex items-baseline gap-[2cqw]">
+            <span className="text-[2.7cqw] text-white/65">Vence</span>
+            <span className="font-mono text-[4.2cqw] leading-none">{data.expiry}</span>
+          </p>
         </div>
 
         <div className="flex items-end justify-between gap-[4cqw]">
-          <span className="flex items-baseline gap-[2cqw]">
-            <span className="text-[2.7cqw] text-white/65">Vence</span>
-            <span className="font-mono text-[4.2cqw] leading-none">{data.expiry}</span>
+          <span className="min-w-0 truncate text-[3.8cqw] font-medium uppercase leading-none tracking-[0.06em]">
+            {data.holderName}
           </span>
           <Network brand={data.brand} />
         </div>

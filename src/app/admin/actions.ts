@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
 import { parseAssignment, parseRemoval } from "@/lib/cards/bulk";
+import { parseHolderName } from "@/lib/cards/holder-name";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type LinkState = { error: string | null; link: string | null; email: string | null };
@@ -147,6 +148,34 @@ export async function unassignCard(formData: FormData) {
     .eq("user_id", userId);
   if (error) throw new Error(`No se pudo quitar la tarjeta: ${error.message}`);
   revalidatePath("/admin");
+}
+
+export type HolderNameResult = { error: string | null; name: string | null };
+
+// Pone (o quita, si viene vacío) el nombre que sale impreso en una tarjeta.
+// Sin revalidatePath: la tabla ya muestra el nombre nuevo y recargar todas las tarjetas tarda.
+export async function setHolderName(cardId: string, raw: string): Promise<HolderNameResult> {
+  await requireAdmin();
+  if (!cardId) return { error: "Falta la tarjeta.", name: null };
+  const parsed = parseHolderName(raw);
+  if ("error" in parsed) return { error: parsed.error, name: null };
+
+  const { error } = await createAdminClient()
+    .from("card_settings")
+    .upsert(
+      { airwallex_card_id: cardId, holder_name: parsed.name, updated_at: new Date().toISOString() },
+      { onConflict: "airwallex_card_id" },
+    );
+  if (error) {
+    const missingTable = /card_settings|PGRST205|42P01/i.test(`${error.code} ${error.message}`);
+    return {
+      error: missingTable
+        ? "Para ponerle nombre a las tarjetas corre supabase/migrations/0004_card_holder_name.sql en Supabase → SQL Editor."
+        : `No se pudo guardar el nombre: ${error.message}`,
+      name: null,
+    };
+  }
+  return { error: null, name: parsed.name };
 }
 
 export type PermissionState = { error: string | null };

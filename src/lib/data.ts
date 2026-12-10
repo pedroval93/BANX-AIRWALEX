@@ -50,6 +50,19 @@ export async function userOwnsCard(userId: string, cardId: string): Promise<bool
   return ids.includes(cardId);
 }
 
+/** El nombre impreso en la tarjeta, o null si el admin no le ha puesto uno. */
+export async function getMyHolderName(cardId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("card_settings")
+    .select("holder_name")
+    .eq("airwallex_card_id", cardId)
+    .maybeSingle();
+  // Sin la migración 0004 la tabla no existe: la tarjeta se ve sin nombre.
+  if (error) return null;
+  return data?.holder_name ?? null;
+}
+
 // --- Datos del admin (clave secreta: solo después de requireAdmin) ---
 
 export type ClientRow = Profile & {
@@ -87,6 +100,17 @@ export async function listClients(): Promise<ClientRow[]> {
       cardIds: assignments.data.filter((a) => a.user_id === p.id).map((a) => a.airwallex_card_id),
     };
   });
+}
+
+/** Admin: el nombre impreso de cada tarjeta que ya tiene uno. */
+export async function listHolderNames(): Promise<Map<string, string>> {
+  const { data, error } = await createAdminClient()
+    .from("card_settings")
+    .select("airwallex_card_id, holder_name")
+    .not("holder_name", "is", null);
+  // Sin la migración 0004 la tabla no existe: todas se ven sin nombre.
+  if (error) return new Map();
+  return new Map(data.map((row) => [row.airwallex_card_id, row.holder_name]));
 }
 
 export async function listAllCards(): Promise<{ cards: AirwallexCard[]; error: string | null }> {

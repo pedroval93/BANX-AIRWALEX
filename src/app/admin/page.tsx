@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { clientsByCard } from "@/lib/cards/access";
 import { maskedCardNumber } from "@/lib/cards/format";
 import { totalSpend } from "@/lib/cards/spend";
-import { getAllCardsOverview, listAllCards, listClients, mainCurrency } from "@/lib/data";
+import { getAllCardsOverview, listAllCards, listClients, listHolderNames, mainCurrency } from "@/lib/data";
 import { monthName, parseMonth } from "@/lib/dates";
 import { permissionsOf } from "@/lib/permissions";
 import { CardsTable, type CardRow } from "./cards-table";
@@ -19,7 +19,11 @@ const clientName = (c: { full_name: string | null; email: string }) => c.full_na
 
 async function CardsSection() {
   const month = parseMonth(undefined);
-  const [clients, { rows, error }] = await Promise.all([listClients(), getAllCardsOverview(month)]);
+  const [clients, { rows, error }, holderNames] = await Promise.all([
+    listClients(),
+    getAllCardsOverview(month),
+    listHolderNames(),
+  ]);
 
   if (error) {
     return (
@@ -36,6 +40,7 @@ async function CardsSection() {
       name: card.nick_name || "Sin nombre",
       last4: last4(card.card_number),
       status: card.card_status,
+      holderName: holderNames.get(card.card_id) ?? null,
       clientIds: viewers.get(card.card_id) ?? [],
       spend,
       limit,

@@ -11,12 +11,15 @@ import { formatAmount } from "@/lib/cards/format";
 import type { LimitUsage } from "@/lib/cards/limits";
 import type { SpendSummary } from "@/lib/cards/spend";
 import { assignCards, unassignCards, type AssignState } from "./actions";
+import { HolderNameCell } from "./holder-name-cell";
 
 export type CardRow = {
   id: string;
   name: string;
   last4: string;
   status: CardStatus | undefined;
+  /** El nombre que sale impreso en la tarjeta; lo pone el admin. */
+  holderName: string | null;
   /** Los clientes que ven la tarjeta; puede ser más de uno. */
   clientIds: string[];
   spend: SpendSummary[];
@@ -103,7 +106,7 @@ export function CardsTable({
         const who = row.clientIds.length
           ? row.clientIds.map((id) => clientLabel.get(id) ?? "").join(" ")
           : "sin asignar";
-        return matchesQuery(`${row.name} ${row.last4} ${who}`, query);
+        return matchesQuery(`${row.name} ${row.holderName ?? ""} ${row.last4} ${who}`, query);
       }),
     [rows, status, owner, query, clientLabel],
   );
@@ -175,7 +178,7 @@ export function CardsTable({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nombre de la tarjeta, últimos 4 dígitos o cliente"
+              placeholder="Tarjeta, nombre impreso, últimos 4 dígitos o cliente"
               autoComplete="off"
               className="w-full rounded-lg border border-line-strong bg-paper py-2.5 pl-9 pr-3 text-base outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
@@ -204,7 +207,7 @@ export function CardsTable({
       </p>
 
       <div className="mt-2 overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[940px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-line bg-wash text-muted">
               <th scope="col" className="w-12 py-3 pl-4">
@@ -219,6 +222,7 @@ export function CardsTable({
                 />
               </th>
               <th scope="col" className="px-3 py-3 font-medium">Tarjeta</th>
+              <th scope="col" className="px-3 py-3 font-medium">Nombre en la tarjeta</th>
               <th scope="col" className="px-3 py-3 font-medium">Cliente</th>
               <th scope="col" className="px-3 py-3 text-right font-medium">Gasto de {monthName}</th>
               <th scope="col" className="px-3 py-3 font-medium">Uso del límite</th>
@@ -228,7 +232,7 @@ export function CardsTable({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-14 text-center text-muted">
+                <td colSpan={7} className="px-4 py-14 text-center text-muted">
                   Ninguna tarjeta coincide con los filtros.
                 </td>
               </tr>
@@ -266,6 +270,14 @@ export function CardsTable({
                           <span className="block text-muted tabular-nums">•••• {row.last4}</span>
                         </span>
                       </span>
+                    </td>
+                    <td className="w-60 max-w-60 px-3 py-1">
+                      <HolderNameCell
+                        key={`${row.id}:${row.holderName ?? ""}`}
+                        cardId={row.id}
+                        cardLabel={`${row.name}, terminación ${row.last4}`}
+                        initial={row.holderName}
+                      />
                     </td>
                     <td className="max-w-64 px-3 py-3">
                       {row.clientIds.length ? (

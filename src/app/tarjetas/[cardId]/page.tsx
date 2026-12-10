@@ -11,7 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { maskedCardNumber } from "@/lib/cards/format";
 import { primaryLimit } from "@/lib/cards/limits";
 import { summarizeSpend } from "@/lib/cards/spend";
-import { getMyProfile, mainCurrency, userOwnsCard } from "@/lib/data";
+import { getMyHolderName, getMyProfile, mainCurrency, userOwnsCard } from "@/lib/data";
 import { monthLabel, monthName, monthRange, parseMonth, shiftMonth } from "@/lib/dates";
 import { permissionsOf } from "@/lib/permissions";
 
@@ -26,7 +26,7 @@ export default async function CardPage({ params, searchParams }: PageProps<"/tar
   if (!(await userOwnsCard(user.id, cardId))) notFound();
 
   const issuing = getIssuing();
-  const profile = await getMyProfile(user.id);
+  const [profile, holderName] = await Promise.all([getMyProfile(user.id), getMyHolderName(cardId)]);
   const can = permissionsOf(profile);
   // La columna derecha aparece si puede ver su saldo, sus movimientos o ambos.
   const showMonth = can.balance || can.transactions;
@@ -82,6 +82,7 @@ export default async function CardPage({ params, searchParams }: PageProps<"/tar
             <CardVisual
               cardId={cardId}
               nickname={card.nick_name || "Tarjeta"}
+              holderName={holderName}
               brand={card.brand}
               maskedNumber={maskedCardNumber(card.card_number)}
               canReveal={status === "ACTIVE" && can.cardDetails}

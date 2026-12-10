@@ -10,12 +10,13 @@ const HIDE_AFTER_MS = 60_000;
 type Props = {
   cardId: string;
   nickname: string;
+  holderName: string | null;
   brand?: string;
   maskedNumber: string;
   canReveal: boolean;
 };
 
-export function CardVisual({ cardId, nickname, brand, maskedNumber, canReveal }: Props) {
+export function CardVisual({ cardId, nickname, holderName, brand, maskedNumber, canReveal }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [details, setDetails] = useState<RevealedDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +31,7 @@ export function CardVisual({ cardId, nickname, brand, maskedNumber, canReveal }:
 
   const face: CardFaceData = {
     nickname,
+    holderName,
     brand,
     number: details?.number ?? maskedNumber,
     expiry: details?.expiry ?? "••/••",
